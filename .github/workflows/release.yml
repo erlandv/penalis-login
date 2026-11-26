@@ -1,18 +1,28 @@
 name: Build & Release
 
-# Triggered when a version tag is pushed (e.g. v2.0.0, v2.1.0)
+# Triggered when a version tag is pushed (e.g. v2.4.2, v2.5.0)
 on:
   push:
     tags:
       - 'v*'
 
+# One release at a time; never cancel a run that may already be publishing.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
-    name: Build plugin ZIP and create GitHub Release
+    name: Verify, build plugin ZIP, and create GitHub Release
     runs-on: ubuntu-latest
+
+    outputs:
+      version: ${{ steps.version.outputs.VERSION }}
+      zip_name: ${{ steps.zip.outputs.ZIP_NAME }}
 
     permissions:
       contents: write  # required to create releases and upload assets
+
     steps:
       # -----------------------------------------------------------------------
       # 1. Checkout the tagged commit
@@ -21,27 +31,62 @@ jobs:
         uses: actions/checkout@v4
 
       # -----------------------------------------------------------------------
-      # 2. Extract version number from the tag (strips the leading "v")
-      #    e.g. tag "v2.0.0" → VERSION="2.0.0"
+      # 2. Set up PHP matching the plugin's minimum requirement (8.1+)
+      # -----------------------------------------------------------------------
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          coverage: none
+
+      # -----------------------------------------------------------------------
+      # 3. Extract version number from the tag (strips the leading "v")
+      #    e.g. tag "v2.4.2" → VERSION="2.4.2"
       # -----------------------------------------------------------------------
       - name: Extract version from tag
         id: version
         run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
       # -----------------------------------------------------------------------
-      # 3. Validate required files before packaging
+      # 4. Fail fast when tag and plugin metadata disagree
       # -----------------------------------------------------------------------
-      - name: Validate required files
+      - name: Verify version metadata
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
         run: |
-          for f in penalis-login.php uninstall.php readme.txt LICENSE.txt; do
-            [ -f "$f" ] || { echo "Missing required file: $f"; exit 1; }
-          done
-          [ -d "src" ]    || { echo "Missing required directory: src"; exit 1; }
-          [ -d "assets" ] || { echo "Missing required directory: assets"; exit 1; }
-          echo "All required files present."
+          HEADER_VERSION=$(sed -n 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*\([0-9.]*\).*/\1/p' penalis-login.php | head -n1)
+          CONST_VERSION=$(sed -n "s/^define( 'PENALIS_LOGIN_VERSION', '\([0-9.]*\)' );.*/\1/p" penalis-login.php | head -n1)
+          STABLE_TAG=$(sed -n 's/^Stable tag:[[:space:]]*\([0-9.]*\).*/\1/p' readme.txt | head -n1)
+
+          echo "tag=$VERSION header=$HEADER_VERSION constant=$CONST_VERSION readme=$STABLE_TAG"
+
+          [ "$HEADER_VERSION" = "$VERSION" ] || { echo "::error::Plugin header version ($HEADER_VERSION) does not match tag ($VERSION)."; exit 1; }
+          [ "$CONST_VERSION"  = "$VERSION" ] || { echo "::error::PENALIS_LOGIN_VERSION ($CONST_VERSION) does not match tag ($VERSION)."; exit 1; }
+          [ "$STABLE_TAG"     = "$VERSION" ] || { echo "::error::readme.txt Stable tag ($STABLE_TAG) does not match tag ($VERSION)."; exit 1; }
+
+          if ! grep -q "^= ${VERSION} =" readme.txt; then
+            echo "::warning::readme.txt has no changelog entry for ${VERSION}."
+          fi
 
       # -----------------------------------------------------------------------
-      # 4. Build the distributable ZIP
+      # 5. Validate required files and PHP syntax before packaging
+      # -----------------------------------------------------------------------
+      - name: Validate required files and PHP syntax
+        run: |
+          for f in penalis-login.php uninstall.php readme.txt LICENSE.txt; do
+            [ -f "$f" ] || { echo "::error::Missing required file: $f"; exit 1; }
+          done
+          [ -d "src" ]    || { echo "::error::Missing required directory: src"; exit 1; }
+          [ -d "assets" ] || { echo "::error::Missing required directory: assets"; exit 1; }
+
+          mapfile -t php_files < <(git ls-files '*.php')
+          for file in "${php_files[@]}"; do
+            php -l "$file" > /dev/null || exit 1
+          done
+          echo "All required files present and ${#php_files[@]} PHP files parse under PHP 8.1."
+
+      # -----------------------------------------------------------------------
+      # 6. Build the distributable ZIP
       #    Only production files are included — development/repo files excluded.
       # -----------------------------------------------------------------------
       - name: Build ZIP
@@ -52,30 +97,24 @@ jobs:
           PLUGIN_SLUG="penalis-login"
           ZIP_NAME="${PLUGIN_SLUG}-${VERSION}.zip"
 
-          # Create a clean temp directory with the plugin slug as the folder name.
-          # WordPress requires the zip to contain a single top-level folder that
-          # matches the plugin slug.
+          # WordPress requires a single top-level folder matching the plugin slug.
           mkdir -p "/tmp/${PLUGIN_SLUG}"
 
-          # Copy only the files/folders needed at runtime
           cp penalis-login.php  "/tmp/${PLUGIN_SLUG}/"
-          cp uninstall.php        "/tmp/${PLUGIN_SLUG}/"
-          cp readme.txt           "/tmp/${PLUGIN_SLUG}/"
-          cp LICENSE.txt          "/tmp/${PLUGIN_SLUG}/"
-          cp -r src               "/tmp/${PLUGIN_SLUG}/"
-          cp -r assets            "/tmp/${PLUGIN_SLUG}/"
+          cp uninstall.php      "/tmp/${PLUGIN_SLUG}/"
+          cp readme.txt         "/tmp/${PLUGIN_SLUG}/"
+          cp LICENSE.txt        "/tmp/${PLUGIN_SLUG}/"
+          cp -r src             "/tmp/${PLUGIN_SLUG}/"
+          cp -r assets          "/tmp/${PLUGIN_SLUG}/"
 
-          # Create the ZIP from the temp directory
           cd /tmp
-          zip -r "$ZIP_NAME" "${PLUGIN_SLUG}/"
-
-          # Move ZIP back to workspace so the upload step can find it
+          zip -rq "$ZIP_NAME" "${PLUGIN_SLUG}/"
           mv "$ZIP_NAME" "$GITHUB_WORKSPACE/"
 
           echo "ZIP_NAME=$ZIP_NAME" >> "$GITHUB_OUTPUT"
 
       # -----------------------------------------------------------------------
-      # 5. Create a GitHub Release and attach the ZIP as a release asset
+      # 7. Create a GitHub Release and attach the ZIP as a release asset
       # -----------------------------------------------------------------------
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -87,7 +126,191 @@ jobs:
             ## Penalis Login v${{ steps.version.outputs.VERSION }}
 
             Download the ZIP below and upload it via **WordPress Admin → Plugins → Add New → Upload Plugin**.
-            
+
+            **Requirements:** WordPress 6.4+, PHP 8.1+.
+
+            Release notes are also listed in
+            [readme.txt](https://github.com/${{ github.repository }}/blob/main/readme.txt).
           files: ./${{ steps.zip.outputs.ZIP_NAME }}
           draft: false
           prerelease: false
+
+      # -----------------------------------------------------------------------
+      # 8. Hand the exact validated ZIP off to the production deploy job
+      # -----------------------------------------------------------------------
+      - name: Upload release ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: penalis-login-release-zip
+          path: ${{ steps.zip.outputs.ZIP_NAME }}
+          retention-days: 1
+
+  # ---------------------------------------------------------------------------
+  # Production deployment to VPS via atomic symlink swap.
+  #
+  # Runs only after the release job passes every check and publishes the ZIP.
+  # Uses the isolated SSH account and server paths configured in the
+  # `production` GitHub Environment secrets.
+  # ---------------------------------------------------------------------------
+  deploy:
+    name: Deploy to production VPS
+    needs: release
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://penalis.com
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Download release ZIP artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: penalis-login-release-zip
+          path: .
+
+      - name: Configure SSH client
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 644 "$HOME/.ssh/known_hosts"
+
+      - name: Upload and atomically deploy release on VPS
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+          ZIP_NAME: ${{ needs.release.outputs.zip_name }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          REMOTE_BASE: ${{ secrets.REMOTE_BASE }}
+          POST_DEPLOY_CMD: ${{ secrets.POST_DEPLOY_CMD }}
+        run: |
+          set -euo pipefail
+
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid release version format: $VERSION"
+            exit 1
+          fi
+
+          REMOTE_BASE="${REMOTE_BASE%/}"
+          if ! [[ "$REMOTE_BASE" =~ ^/[A-Za-z0-9._/-]+$ ]] || [[ "$REMOTE_BASE" == *".."* ]]; then
+            echo "::error::REMOTE_BASE secret must be a valid non-root absolute path."
+            exit 1
+          fi
+
+          if ! [[ "$POST_DEPLOY_CMD" =~ ^/[A-Za-z0-9._/-]+$ ]] || [[ "$POST_DEPLOY_CMD" == *".."* ]]; then
+            echo "::error::POST_DEPLOY_CMD secret must be a valid absolute executable path."
+            exit 1
+          fi
+
+          [ -f "$ZIP_NAME" ] || { echo "::error::Missing artifact ZIP: $ZIP_NAME"; exit 1; }
+
+          REL_BASE="${REMOTE_BASE}/releases/penalis-login"
+          REMOTE_ZIP="${REL_BASE}/.incoming-${VERSION}.zip"
+
+          scp -o BatchMode=yes -o StrictHostKeyChecking=yes -P "$SSH_PORT" \
+            "$ZIP_NAME" "${SSH_USER}@${SSH_HOST}:${REMOTE_ZIP}"
+
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -p "$SSH_PORT" \
+            "${SSH_USER}@${SSH_HOST}" \
+            "VERSION=$(printf '%q' "$VERSION") REL_BASE=$(printf '%q' "$REL_BASE") POST_DEPLOY_CMD=$(printf '%q' "$POST_DEPLOY_CMD") bash -s" <<'REMOTE'
+          set -euo pipefail
+
+          INCOMING_ZIP="${REL_BASE}/.incoming-${VERSION}.zip"
+          STAGING_DIR="${REL_BASE}/.staging-${VERSION}"
+          RELEASE_DIR="${REL_BASE}/${VERSION}"
+          CURRENT_LINK="${REL_BASE}/current"
+          KEEP_RELEASES=5
+
+          cleanup_temp() {
+            rm -rf "$STAGING_DIR" "$INCOMING_ZIP" "${REL_BASE}/.current.next"
+          }
+          trap cleanup_temp EXIT
+
+          # 1. Extract and validate archive structure
+          rm -rf "$STAGING_DIR"
+          mkdir -p "$STAGING_DIR"
+          unzip -q "$INCOMING_ZIP" -d "$STAGING_DIR"
+
+          [ -f "${STAGING_DIR}/penalis-login/penalis-login.php" ] || {
+            echo "ERROR: penalis-login.php missing in extracted archive." >&2
+            exit 1
+          }
+          [ -f "${STAGING_DIR}/penalis-login/src/Plugin.php" ] || {
+            echo "ERROR: src/Plugin.php missing in extracted archive." >&2
+            exit 1
+          }
+
+          # 2. Place release with clean read permissions for the web server
+          rm -rf "$RELEASE_DIR"
+          mv "${STAGING_DIR}/penalis-login" "$RELEASE_DIR"
+          find "$RELEASE_DIR" -type d -exec chmod 755 {} +
+          find "$RELEASE_DIR" -type f -exec chmod 644 {} +
+
+          # 3. Record previous target for automatic rollback on failure
+          PREV_TARGET=""
+          if [ -L "$CURRENT_LINK" ]; then
+            PREV_TARGET="$(readlink "$CURRENT_LINK")"
+          fi
+
+          rollback() {
+            echo "Deploy verification failed; attempting rollback..." >&2
+            if [ -n "$PREV_TARGET" ] && [ "$PREV_TARGET" != "$RELEASE_DIR" ] && [ -d "$PREV_TARGET" ]; then
+              ln -s "$PREV_TARGET" "${REL_BASE}/.current.next"
+              mv -Tf "${REL_BASE}/.current.next" "$CURRENT_LINK"
+              sudo "$POST_DEPLOY_CMD" || true
+              echo "Rolled back current symlink to previous release." >&2
+            fi
+          }
+
+          # 4. Atomic symlink swap (plugins/penalis-login -> releases/.../current -> releases/.../<ver>)
+          ln -s "$RELEASE_DIR" "${REL_BASE}/.current.next"
+          mv -Tf "${REL_BASE}/.current.next" "$CURRENT_LINK"
+
+          # 5. Reload PHP-FPM (OPcache/realpath_cache) and flush WordPress caches
+          if ! sudo "$POST_DEPLOY_CMD"; then
+            rollback
+            exit 1
+          fi
+
+          # 6. Live HTTP smoke check (auto-rollback if site or guest wp-admin fails with 5xx/network error)
+          HOME_CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 https://penalis.com/ || echo '000')"
+          ADMIN_CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 https://penalis.com/wp-admin/ || echo '000')"
+          echo "Health check: / => ${HOME_CODE}, /wp-admin/ (guest) => ${ADMIN_CODE}"
+
+          if [ "$HOME_CODE" != "200" ] || ! [[ "$ADMIN_CODE" =~ ^(404|403|302|301|200)$ ]]; then
+            rollback
+            exit 1
+          fi
+
+          # 7. Retain the newest releases and prune older directories safely
+          ACTIVE_NAME="$(basename "$(readlink "$CURRENT_LINK")")"
+          mapfile -t OLD_RELEASES < <(
+            find "$REL_BASE" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%T@ %f\n' \
+              | sort -rn \
+              | awk '{print $2}' \
+              | tail -n +"$((KEEP_RELEASES + 1))"
+          )
+          for dir in "${OLD_RELEASES[@]}"; do
+            if [ "$dir" != "$ACTIVE_NAME" ]; then
+              rm -rf "${REL_BASE:?}/${dir}"
+              echo "Pruned old release: ${dir}"
+            fi
+          done
+
+          echo "Deployed penalis-login v${VERSION} successfully."
+          REMOTE
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -rf "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
