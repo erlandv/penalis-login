@@ -294,6 +294,20 @@ body.login .wp-tooltip.wp-is-toggletip {
 	display: none;
 }
 
+/* Cloudflare Turnstile Widget Polish */
+body.login #loginform .cf-turnstile,
+body.login #lostpasswordform .cf-turnstile {
+	display: flex;
+	justify-content: center;
+	max-width: 100%;
+	margin: 4px 0 16px;
+}
+
+body.login #loginform .cf-turnstile-br,
+body.login #lostpasswordform .cf-turnstile-br {
+	display: none;
+}
+
 /* Full-Width Primary Submit Button */
 body.login form p.submit {
 	float: none;
