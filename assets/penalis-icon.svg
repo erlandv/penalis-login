@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50" fill="none" role="img" aria-label="Penalis">
+  <g transform="translate(3 0)" fill="#EFB93F">
+    <polygon points="0,10 10,10 10,40 20,40 20,50 10,50 0,50 0,40"/>
+    <path d="M10 0l15 0c10,0 19,10 19,20 -1,11 -9,20 -19,20l-5 0 0 -10 5 0c4,-1 9,-5 9,-10 0,-4 -3,-9 -9,-10l-15 0 0 -10z"/>
+  </g>
+</svg>

@@ -57,6 +57,7 @@ final class Plugin {
 	private RewriteHandler $rewriteHandler;
 	private UrlFilter $urlFilter;
 	private SecurityHandler $securityHandler;
+	private LoginBranding $loginBranding;
 	private ActivityLogger $activityLogger;
 	private ?LoginAttemptLimiter $attemptLimiter = null;
 	private ?LoginNotifier $loginNotifier = null;
@@ -138,6 +139,10 @@ final class Plugin {
 
 		$this->securityHandler = new SecurityHandler( $this->helpers );
 		$this->securityHandler->register();
+
+		// Login screen branding (Site Icon with bundled Penalis SVG fallback).
+		$this->loginBranding = new LoginBranding();
+		$this->loginBranding->register();
 
 		// Protection features — only active when individually enabled.
 		$this->bootProtectionFeatures();
