@@ -290,7 +290,8 @@ body.login #login form .forgetmenot label {
 
 body.login #backtoblog,
 body.login .privacy-policy-page-link,
-body.login .wp-tooltip.wp-is-toggletip {
+body.login .wp-tooltip.wp-is-toggletip,
+body.login .language-switcher {
 	display: none;
 }
 
@@ -410,59 +411,32 @@ body.login .notice a {
 }
 
 /* Footer Links Below Card */
-body.login #nav,
-body.login #backtoblog,
-body.login .privacy-policy-page-link {
-	margin: 14px 0 0;
+body.login #nav {
+	margin: 20px 0 0;
 	padding: 0;
 	text-align: center;
 	font-size: 0.85rem;
 	line-height: 1.5;
 }
 
-body.login #nav {
-	margin-top: 18px;
-}
-
-body.login #nav a,
-body.login #backtoblog a,
-body.login .privacy-policy-page-link a {
+body.login #nav a {
 	color: var(--pl-text-muted);
 	font-weight: 500;
 	text-decoration: none;
 	transition: color 150ms ease;
 }
 
-body.login #nav a:hover,
-body.login #backtoblog a:hover,
-body.login .privacy-policy-page-link a:hover {
+body.login #nav a:hover {
 	color: var(--pl-accent);
 	text-decoration: underline;
 }
 
-body.login #nav a:focus,
-body.login #backtoblog a:focus,
-body.login .privacy-policy-page-link a:focus {
+body.login #nav a:focus {
 	color: var(--pl-accent);
 	box-shadow: none;
 	outline: 2px solid var(--pl-accent);
 	outline-offset: 2px;
 	border-radius: 4px;
-}
-
-/* Optional Language Switcher */
-body.login .language-switcher {
-	margin-top: 18px;
-	padding: 0;
-	text-align: center;
-}
-
-body.login .language-switcher select {
-	font-family: var(--pl-font);
-	border-radius: 8px;
-	border: 1px solid var(--pl-border-strong);
-	background-color: var(--pl-surface);
-	color: var(--pl-text);
 }
 
 /* Mobile Polish */
