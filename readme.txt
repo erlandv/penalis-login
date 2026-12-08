@@ -4,7 +4,7 @@ Tags: login, security, custom login url, hide login, brute force
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2.5.0
+Stable tag: 2.5.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -69,6 +69,9 @@ Not by default. The plugin only reads `REMOTE_ADDR` (which cannot be spoofed) un
 Yes. Two custom tables are created on activation: one for the login activity log and one for IP rules. They are removed when the plugin is deleted if the "Delete Plugin Data" setting is enabled.
 
 == Changelog ==
+
+= 2.5.1 =
+* Fix: Update visibility and styling for footer links and language switcher on Penalis login screen branding
 
 = 2.5.0 =
 * Feature: Add native Penalis login screen branding (`PenalisLogin\LoginBranding`) that displays the WordPress Site Icon (with a bundled Penalis SVG icon fallback at `assets/penalis-icon.svg` and `penalis_login_logo_url` filter), links the logo to `home_url( '/' )`, sets accessible header text to the site name, and removes the default `"— WordPress"` suffix from the browser tab title.
