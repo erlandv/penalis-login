@@ -2,9 +2,9 @@
 Contributors: penalis
 Tags: login, security, custom login url, hide login, brute force
 Requires at least: 6.4
-Tested up to: 6.7
+Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2.4.2
+Stable tag: 2.5.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -69,6 +69,11 @@ Not by default. The plugin only reads `REMOTE_ADDR` (which cannot be spoofed) un
 Yes. Two custom tables are created on activation: one for the login activity log and one for IP rules. They are removed when the plugin is deleted if the "Delete Plugin Data" setting is enabled.
 
 == Changelog ==
+
+= 2.5.0 =
+* Feature: Add native Penalis login screen branding (`PenalisLogin\LoginBranding`) that displays the WordPress Site Icon (with a bundled Penalis SVG icon fallback at `assets/penalis-icon.svg` and `penalis_login_logo_url` filter), links the logo to `home_url( '/' )`, sets accessible header text to the site name, and removes the default `"— WordPress"` suffix from the browser tab title.
+* Feature: Add custom editorial login screen styling (`assets/login.css`) matching Penalis's card-based UI (Plus Jakarta Sans, full-width primary submit button, refined password visibility toggle, custom purple checked state, Cloudflare Turnstile centering, and clean footer links) with FOUC-free automatic Light/Dark mode sync (`penalis_theme` in `localStorage` and `prefers-color-scheme`).
+* CI: Enhance GitHub Actions release workflow with automated VPS deployment and add Dependabot configuration for GitHub Actions updates.
 
 = 2.4.2 =
 * Fix: Restore Elementor frontend stylesheets and WordPress block library styles (and dequeue admin-only styles) when rendering the theme's 404 template for guest `/wp-admin/` requests so the header layout matches `/wp-login.php` and regular frontend 404 pages.
