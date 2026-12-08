@@ -1,0 +1,466 @@
+/* ==========================================================================
+   Penalis Login — Editorial Login Screen Styling (Light & Dark Mode)
+   Matches Penalis Platform / Penalis Theme design tokens.
+   ========================================================================== */
+
+:root {
+	color-scheme: light;
+	--pl-bg: #f7f9f8;
+	--pl-surface: #ffffff;
+	--pl-surface-alt: #f3f5f7;
+	--pl-text: #202124;
+	--pl-text-strong: #0f1115;
+	--pl-text-muted: #6b7280;
+	--pl-border: #e5e7eb;
+	--pl-border-strong: #d4d8df;
+	--pl-accent: #7c3aed;
+	--pl-accent-hover: #5b21b6;
+	--pl-accent-soft: rgba(124, 58, 237, 0.14);
+	--pl-shadow: 0 12px 32px rgba(15, 17, 21, 0.06), 0 1px 3px rgba(15, 17, 21, 0.04);
+	--pl-radius-card: 16px;
+	--pl-radius-input: 10px;
+	--pl-font: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	--pl-error-bg: #fee2e2;
+	--pl-error-border: #fca5a5;
+	--pl-error-text: #991b1b;
+	--pl-notice-bg: #eef2ff;
+	--pl-notice-border: #c7d2fe;
+	--pl-notice-text: #3730a3;
+	--pl-success-bg: #dcfce7;
+	--pl-success-border: #86efac;
+	--pl-success-text: #166534;
+}
+
+html[data-theme="dark"] {
+	color-scheme: dark;
+	--pl-bg: #111317;
+	--pl-surface: #1a1d23;
+	--pl-surface-alt: #232730;
+	--pl-text: #d8dce3;
+	--pl-text-strong: #f5f7fa;
+	--pl-text-muted: #98a0ad;
+	--pl-border: #2a2f3a;
+	--pl-border-strong: #373e4c;
+	--pl-accent: #8b5cf6;
+	--pl-accent-hover: #7c3aed;
+	--pl-accent-soft: rgba(139, 92, 246, 0.24);
+	--pl-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.28);
+	--pl-error-bg: rgba(239, 68, 68, 0.14);
+	--pl-error-border: rgba(248, 113, 113, 0.36);
+	--pl-error-text: #fca5a5;
+	--pl-notice-bg: rgba(139, 92, 246, 0.16);
+	--pl-notice-border: rgba(167, 139, 250, 0.36);
+	--pl-notice-text: #ddd6fe;
+	--pl-success-bg: rgba(34, 197, 94, 0.14);
+	--pl-success-border: rgba(74, 222, 128, 0.34);
+	--pl-success-text: #86efac;
+}
+
+/* Page canvas */
+body.login {
+	background-color: var(--pl-bg);
+	color: var(--pl-text);
+	font-family: var(--pl-font);
+	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	padding: 28px 16px;
+	box-sizing: border-box;
+	-webkit-font-smoothing: antialiased;
+}
+
+body.login *,
+body.login *::before,
+body.login *::after {
+	box-sizing: border-box;
+}
+
+body.login #login {
+	width: 100%;
+	max-width: 420px;
+	padding: 0;
+	margin: 0 auto;
+}
+
+/* Brand Logo */
+body.login #login h1 {
+	margin: 0 0 22px;
+	text-align: center;
+}
+
+body.login #login h1 a {
+	background-image: var(--penalis-login-logo);
+	background-size: contain;
+	background-position: center;
+	background-repeat: no-repeat;
+	width: 72px;
+	height: 72px;
+	margin: 0 auto;
+	border-radius: 14px;
+	transition: transform 180ms ease, opacity 180ms ease;
+}
+
+body.login #login h1 a:hover {
+	transform: translateY(-1px);
+	opacity: 0.92;
+}
+
+body.login #login h1 a:focus {
+	box-shadow: 0 0 0 3px var(--pl-accent-soft);
+	outline: none;
+}
+
+/* Main Auth Card */
+body.login #loginform,
+body.login #lostpasswordform,
+body.login #registerform,
+body.login #resetpassform {
+	margin: 0;
+	padding: 28px 28px 26px;
+	background-color: var(--pl-surface);
+	border: 1px solid var(--pl-border);
+	border-radius: var(--pl-radius-card);
+	box-shadow: var(--pl-shadow);
+	overflow: visible;
+}
+
+body.login #login form p {
+	margin-bottom: 16px;
+}
+
+body.login #login label {
+	display: block;
+	margin-bottom: 6px;
+	font-family: var(--pl-font);
+	font-size: 0.85rem;
+	font-weight: 600;
+	line-height: 1.4;
+	color: var(--pl-text-strong);
+}
+
+/* Text & Password Inputs */
+body.login #login .input,
+body.login #login input[type="text"],
+body.login #login input[type="password"],
+body.login #login input[type="email"] {
+	width: 100%;
+	min-height: 44px;
+	padding: 10px 14px;
+	margin: 0;
+	font-family: var(--pl-font);
+	font-size: 0.94rem;
+	line-height: 1.45;
+	color: var(--pl-text-strong);
+	background-color: var(--pl-surface);
+	border: 1px solid var(--pl-border-strong);
+	border-radius: var(--pl-radius-input);
+	box-shadow: none;
+	transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+body.login #login input[type="password"].password-input,
+body.login #login .wp-pwd .input {
+	padding-right: 46px;
+}
+
+body.login #login .input:focus,
+body.login #login input[type="text"]:focus,
+body.login #login input[type="password"]:focus,
+body.login #login input[type="email"]:focus {
+	border-color: var(--pl-accent);
+	box-shadow: 0 0 0 3px var(--pl-accent-soft);
+	outline: none;
+}
+
+/* Password Visibility Toggle */
+body.login .user-pass-wrap {
+	margin-bottom: 16px;
+}
+
+body.login .wp-pwd {
+	position: relative;
+}
+
+body.login .button.wp-hide-pw {
+	position: absolute;
+	top: 4px;
+	right: 5px;
+	bottom: 4px;
+	width: 36px;
+	height: 36px;
+	min-height: 36px;
+	padding: 0;
+	margin: auto 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--pl-text-muted);
+	box-shadow: none;
+	transform: none;
+	transition: background-color 150ms ease, color 150ms ease;
+}
+
+body.login .button.wp-hide-pw:hover {
+	background-color: var(--pl-surface-alt);
+	color: var(--pl-text-strong);
+}
+
+body.login .button.wp-hide-pw:focus,
+body.login .button.wp-hide-pw:active {
+	background-color: var(--pl-surface-alt);
+	color: var(--pl-text-strong);
+	box-shadow: 0 0 0 2px var(--pl-accent-soft);
+	transform: none;
+	outline: none;
+}
+
+body.login .button.wp-hide-pw .dashicons {
+	position: static;
+	width: 19px;
+	height: 19px;
+	font-size: 19px;
+	line-height: 1;
+}
+
+/* Remember Me Row & WP 7.x Help Toggletip */
+body.login form .forgetmenot {
+	float: none;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 2px 0 20px;
+}
+
+body.login form .forgetmenot input[type="checkbox"] {
+	appearance: none;
+	-webkit-appearance: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 17px;
+	height: 17px;
+	min-width: 17px;
+	margin: 0;
+	border-radius: 5px;
+	border: 1.5px solid var(--pl-border-strong);
+	background-color: var(--pl-surface);
+	box-shadow: none;
+	cursor: pointer;
+	transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+body.login form .forgetmenot input[type="checkbox"]:checked {
+	background-color: var(--pl-accent);
+	border-color: var(--pl-accent);
+}
+
+body.login form .forgetmenot input[type="checkbox"]:checked::before {
+	content: "";
+	display: block;
+	width: 11px;
+	height: 11px;
+	margin: 0;
+	float: none;
+	background-repeat: no-repeat;
+	background-position: center;
+	background-size: contain;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2 6.2L4.7 9L10 3' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+body.login form .forgetmenot input[type="checkbox"]:focus {
+	border-color: var(--pl-accent);
+	box-shadow: 0 0 0 3px var(--pl-accent-soft);
+}
+
+body.login #login form .forgetmenot label {
+	display: inline-flex;
+	align-items: center;
+	margin: 0;
+	font-size: 0.86rem;
+	font-weight: 500;
+	line-height: 1.2;
+	color: var(--pl-text);
+	cursor: pointer;
+}
+
+body.login #backtoblog,
+body.login .privacy-policy-page-link,
+body.login .wp-tooltip.wp-is-toggletip {
+	display: none;
+}
+
+/* Full-Width Primary Submit Button */
+body.login form p.submit {
+	float: none;
+	margin: 0;
+	padding: 0;
+}
+
+body.login .button-primary,
+body.login #wp-submit {
+	float: none;
+	width: 100%;
+	min-height: 44px;
+	padding: 10px 18px;
+	margin: 0;
+	border: 0;
+	border-radius: var(--pl-radius-input);
+	background-color: var(--pl-accent);
+	color: #ffffff;
+	font-family: var(--pl-font);
+	font-size: 0.93rem;
+	font-weight: 700;
+	line-height: 1.4;
+	text-shadow: none;
+	box-shadow: none;
+	cursor: pointer;
+	transition: background-color 160ms ease, transform 120ms ease, box-shadow 160ms ease;
+}
+
+body.login .button-primary:hover,
+body.login #wp-submit:hover {
+	background-color: var(--pl-accent-hover);
+	color: #ffffff;
+}
+
+body.login .button-primary:focus,
+body.login #wp-submit:focus {
+	background-color: var(--pl-accent-hover);
+	color: #ffffff;
+	box-shadow: 0 0 0 3px var(--pl-accent-soft);
+	outline: none;
+}
+
+body.login .button-primary:active,
+body.login #wp-submit:active {
+	transform: translateY(1px);
+}
+
+/* Password Reset / Strength Helpers */
+body.login #pass-strength-result {
+	border-radius: 8px;
+	font-family: var(--pl-font);
+	font-size: 0.82rem;
+	margin-top: 8px;
+}
+
+body.login .description.indicator-hint {
+	font-size: 0.8rem;
+	line-height: 1.5;
+	color: var(--pl-text-muted);
+}
+
+/* Notices & Error Banners */
+body.login .message,
+body.login .notice,
+body.login .success,
+body.login #login_error {
+	margin: 0 0 16px;
+	padding: 12px 14px;
+	border-radius: var(--pl-radius-input);
+	border: 1px solid var(--pl-notice-border);
+	border-left-width: 1px;
+	background-color: var(--pl-notice-bg);
+	color: var(--pl-notice-text);
+	font-family: var(--pl-font);
+	font-size: 0.86rem;
+	line-height: 1.55;
+	box-shadow: none;
+}
+
+body.login .success,
+body.login .notice-success {
+	background-color: var(--pl-success-bg);
+	border-color: var(--pl-success-border);
+	color: var(--pl-success-text);
+}
+
+body.login #login_error,
+body.login .notice-error {
+	background-color: var(--pl-error-bg);
+	border-color: var(--pl-error-border);
+	color: var(--pl-error-text);
+}
+
+body.login #login_error a,
+body.login .message a,
+body.login .notice a {
+	color: inherit;
+	font-weight: 600;
+	text-decoration: underline;
+}
+
+/* Footer Links Below Card */
+body.login #nav,
+body.login #backtoblog,
+body.login .privacy-policy-page-link {
+	margin: 14px 0 0;
+	padding: 0;
+	text-align: center;
+	font-size: 0.85rem;
+	line-height: 1.5;
+}
+
+body.login #nav {
+	margin-top: 18px;
+}
+
+body.login #nav a,
+body.login #backtoblog a,
+body.login .privacy-policy-page-link a {
+	color: var(--pl-text-muted);
+	font-weight: 500;
+	text-decoration: none;
+	transition: color 150ms ease;
+}
+
+body.login #nav a:hover,
+body.login #backtoblog a:hover,
+body.login .privacy-policy-page-link a:hover {
+	color: var(--pl-accent);
+	text-decoration: underline;
+}
+
+body.login #nav a:focus,
+body.login #backtoblog a:focus,
+body.login .privacy-policy-page-link a:focus {
+	color: var(--pl-accent);
+	box-shadow: none;
+	outline: 2px solid var(--pl-accent);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+
+/* Optional Language Switcher */
+body.login .language-switcher {
+	margin-top: 18px;
+	padding: 0;
+	text-align: center;
+}
+
+body.login .language-switcher select {
+	font-family: var(--pl-font);
+	border-radius: 8px;
+	border: 1px solid var(--pl-border-strong);
+	background-color: var(--pl-surface);
+	color: var(--pl-text);
+}
+
+/* Mobile Polish */
+@media (max-width: 480px) {
+	body.login {
+		padding: 20px 14px;
+	}
+
+	body.login #loginform,
+	body.login #lostpasswordform,
+	body.login #registerform,
+	body.login #resetpassform {
+		padding: 22px 20px;
+	}
+}

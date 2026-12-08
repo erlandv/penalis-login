@@ -1,10 +1,11 @@
 <?php
 /**
- * WordPress login screen branding (Penalis logo, home URL, and site title).
+ * WordPress login screen branding & editorial styling.
  *
- * Replaces the default WordPress mark on the login screen with the configured
- * WordPress Site Icon, falling back to the bundled Penalis SVG icon when no
- * Site Icon is set.
+ * Replaces the default WordPress login styling with Penalis's card-based UI
+ * (Plus Jakarta Sans, purple primary accent, Site Icon with Penalis SVG
+ * fallback, automatic Light/Dark mode sync with `penalis_theme`, and clean
+ * browser tab title without the default WordPress suffix).
  *
  * @package PenalisLogin
  */
@@ -19,14 +20,16 @@ namespace PenalisLogin;
 final class LoginBranding {
 
 	/**
-	 * Registers WordPress login screen branding hooks.
+	 * Registers WordPress login screen branding and styling hooks.
 	 *
 	 * @return void
 	 */
 	public function register(): void {
-		add_action( 'login_enqueue_scripts', [ $this, 'renderLogoStyles' ] );
+		add_action( 'login_head', [ $this, 'renderDarkModeBootstrap' ], 1 );
+		add_action( 'login_enqueue_scripts', [ $this, 'enqueueLoginAssets' ] );
 		add_filter( 'login_headerurl', [ $this, 'filterHeaderUrl' ] );
 		add_filter( 'login_headertext', [ $this, 'filterHeaderText' ] );
+		add_filter( 'login_title', [ $this, 'filterLoginTitle' ], 10, 2 );
 	}
 
 	/**
@@ -52,28 +55,49 @@ final class LoginBranding {
 	}
 
 	/**
-	 * Outputs minimal inline CSS to display the Penalis icon on the login screen.
+	 * Outputs a tiny FOUC-free head script that syncs Light/Dark mode with
+	 * Penalis Theme's `penalis_theme` localStorage preference and OS setting.
 	 *
 	 * @return void
 	 */
-	public function renderLogoStyles(): void {
-		$logo_url = $this->resolveLogoUrl();
-		if ( '' === $logo_url ) {
-			return;
-		}
+	public function renderDarkModeBootstrap(): void {
 		?>
-		<style id="penalis-login-branding">
-			body.login div#login h1 a {
-				background-image: url("<?php echo esc_url( $logo_url ); ?>");
-				background-size: contain;
-				background-position: center;
-				background-repeat: no-repeat;
-				width: 84px;
-				height: 84px;
-				margin: 0 auto 20px;
-			}
-		</style>
+		<script id="penalis-login-theme-init">
+		(function(){try{var s=window.localStorage.getItem('penalis_theme');var d=s?s==='dark':(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();
+		</script>
 		<?php
+	}
+
+	/**
+	 * Enqueues Plus Jakarta Sans, `assets/login.css`, and the resolved logo URL variable.
+	 *
+	 * @return void
+	 */
+	public function enqueueLoginAssets(): void {
+		wp_enqueue_style(
+			'penalis-login-fonts',
+			'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap',
+			[],
+			null
+		);
+
+		$css_path = PENALIS_LOGIN_DIR . 'assets/login.css';
+		$css_ver  = is_readable( $css_path ) ? (string) filemtime( $css_path ) : PENALIS_LOGIN_VERSION;
+
+		wp_enqueue_style(
+			'penalis-login-screen',
+			PENALIS_LOGIN_URL . 'assets/login.css',
+			[ 'login', 'penalis-login-fonts' ],
+			$css_ver
+		);
+
+		$logo_url = $this->resolveLogoUrl();
+		if ( '' !== $logo_url ) {
+			wp_add_inline_style(
+				'penalis-login-screen',
+				':root { --penalis-login-logo: url("' . esc_url( $logo_url ) . '"); }'
+			);
+		}
 	}
 
 	/**
@@ -93,5 +117,23 @@ final class LoginBranding {
 	public function filterHeaderText(): string {
 		$name = trim( (string) get_bloginfo( 'name' ) );
 		return '' !== $name ? $name : 'Penalis';
+	}
+
+	/**
+	 * Removes the default "— WordPress" suffix from the login page browser title.
+	 *
+	 * @param string $login_title Default formatted login title.
+	 * @param string $title       Action-specific title (e.g. "Log In", "Lost Password").
+	 * @return string
+	 */
+	public function filterLoginTitle( string $login_title, string $title ): string {
+		$site_name = $this->filterHeaderText();
+		$clean     = trim( wp_strip_all_tags( $title ) );
+
+		if ( '' === $clean ) {
+			return $site_name;
+		}
+
+		return sprintf( '%s — %s', $clean, $site_name );
 	}
 }
