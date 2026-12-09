@@ -24,6 +24,7 @@ This plugin was originally developed for internal use at [Penalis](https://penal
 ### Activity Log (always active)
 - Records every login attempt (success, failure, blocked by rate limit, blocked by IP rule) with IP address, username, HTTP method, referrer, user agent, and timestamp
 - Viewable in the **Activity Log** tab; supports pagination and one-click log clearing
+- **WP Dashboard Security Summary Widget** (Administrators only on `/wp-admin/index.php`) displaying 7-day success/failed/blocked counts, blocklist size, and the latest failed/blocked attempts
 - Configurable log retention — automatically prune records older than N days via daily cron (0 = keep forever, default: 30 days)
 
 ## Requirements
@@ -61,6 +62,7 @@ penalis-login/
 │   ├── Admin/
 │   │   ├── SettingsPage.php        # Tab orchestrator for Settings → Penalis Login
 │   │   ├── ActivityLogActions.php  # admin-post handler for clearing the log
+│   │   ├── DashboardWidget.php     # 7-day security overview WP Dashboard widget
 │   │   └── Tabs/
 │   │       ├── GeneralTab.php      # General settings tab
 │   │       ├── ProtectionTab.php   # Protection settings tab

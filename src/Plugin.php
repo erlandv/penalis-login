@@ -13,6 +13,7 @@ namespace PenalisLogin;
 
 use PenalisLogin\Admin\SettingsPage;
 use PenalisLogin\Admin\ActivityLogActions;
+use PenalisLogin\Admin\DashboardWidget;
 use PenalisLogin\Api\LoginSlugEndpoint;
 use PenalisLogin\Database\ActivityRepository;
 use PenalisLogin\Database\IpRulesRepository;
@@ -118,6 +119,10 @@ final class Plugin {
 			// Activity log POST action handler.
 			$activityLogActions = new ActivityLogActions( $this->activityRepo );
 			$activityLogActions->register();
+
+			// WP Dashboard security summary widget (Administrators only).
+			$dashboardWidget = new DashboardWidget( $this->activityRepo, $this->ipRepo );
+			$dashboardWidget->register();
 		}
 
 		// REST endpoint — always registered so Nginx auth_request configs

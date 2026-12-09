@@ -126,6 +126,78 @@ final class ActivityRepository {
 	}
 
 	/**
+	 * Returns grouped event counts over the last N days.
+	 *
+	 * @param  int $days Number of days to look back.
+	 * @return array{login_success:int,login_failed:int,blocked:int}
+	 */
+	public function getSummarySince( int $days = 7 ): array {
+		global $wpdb;
+
+		$table = Schema::activityTable();
+		$since = gmdate( 'Y-m-d H:i:s', time() - ( max( 1, $days ) * DAY_IN_SECONDS ) );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"SELECT event_type, COUNT(*) AS cnt FROM {$table} WHERE occurred_at >= %s GROUP BY event_type",
+				$since
+			),
+			ARRAY_A
+		);
+
+		$counts = [
+			'login_success' => 0,
+			'login_failed'  => 0,
+			'blocked'       => 0,
+		];
+
+		foreach ( is_array( $rows ) ? $rows : [] as $row ) {
+			$type = (string) ( $row['event_type'] ?? '' );
+			$cnt  = (int) ( $row['cnt'] ?? 0 );
+			if ( self::EVENT_LOGIN_SUCCESS === $type ) {
+				$counts['login_success'] += $cnt;
+			} elseif ( self::EVENT_LOGIN_FAILED === $type ) {
+				$counts['login_failed'] += $cnt;
+			} elseif ( self::EVENT_LOGIN_BLOCKED === $type || self::EVENT_IP_BLOCKED === $type ) {
+				$counts['blocked'] += $cnt;
+			}
+		}
+
+		return $counts;
+	}
+
+	/**
+	 * Returns the most recent failed or blocked login events.
+	 *
+	 * @param  int $limit Max rows to return.
+	 * @return array<int, object>
+	 */
+	public function getRecentAlerts( int $limit = 4 ): array {
+		global $wpdb;
+
+		$table = Schema::activityTable();
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"SELECT * FROM {$table}
+				 WHERE event_type IN (%s, %s, %s)
+				 ORDER BY occurred_at DESC
+				 LIMIT %d",
+				self::EVENT_LOGIN_FAILED,
+				self::EVENT_LOGIN_BLOCKED,
+				self::EVENT_IP_BLOCKED,
+				max( 1, $limit )
+			)
+		);
+
+		return is_array( $rows ) ? $rows : [];
+	}
+
+	/**
 	 * Returns the number of failed login attempts from a given IP address
 	 * within the last N seconds.
 	 *
