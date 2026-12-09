@@ -142,7 +142,6 @@
 }
 
 .penalis-login-info-box .widefat td:first-child {
-	white-space: nowrap;
 	color: #50575e;
 	width: 40%;
 }
@@ -594,38 +593,29 @@
 	width: 100%;
 }
 
-.penalis-activity-table th:nth-child(1) { width: 130px; } /* Date / Time */
-.penalis-activity-table th:nth-child(2) { width: 130px; } /* Event */
-.penalis-activity-table th:nth-child(3) { width: 110px; } /* Username */
-.penalis-activity-table th:nth-child(4) { width: 150px; } /* IP Address */
-.penalis-activity-table th:nth-child(5) { width: 80px;  } /* Method */
-.penalis-activity-table th:nth-child(6) { width: auto;  } /* Referrer */
-.penalis-activity-table th:nth-child(7) { width: auto;  } /* User Agent */
+.penalis-activity-filters {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin: 16px 0;
+}
+
+.penalis-activity-filters .subsubsub {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin: 0;
+}
+
+.penalis-activity-table td {
+	overflow-wrap: anywhere;
+}
 
 .penalis-activity-date {
-	white-space: nowrap;
 	color: #50575e;
 	font-size: 12px;
-}
-
-.penalis-activity-method {
-	font-size: 12px;
-}
-
-.penalis-activity-referrer {
-	color: #646970;
-	font-size: 12px;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.penalis-activity-ua {
-	color: #646970;
-	font-size: 12px;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 
 .penalis-muted {

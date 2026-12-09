@@ -48,6 +48,8 @@ final class ActivityRepository {
 	 * @param  string $user_agent  The visitor's User-Agent string.
 	 * @param  string $http_method The HTTP method (GET, POST, etc.).
 	 * @param  string $referrer    The HTTP Referer header value (empty = direct).
+	 * @param  string $login_source Server-side authentication entry point.
+	 * @param  string $failure_reason Recognized failure reason, when available.
 	 * @return void
 	 */
 	public function insert(
@@ -56,7 +58,9 @@ final class ActivityRepository {
 		string $ip_address,
 		string $user_agent,
 		string $http_method = '',
-		string $referrer = ''
+		string $referrer = '',
+		string $login_source = 'unknown',
+		string $failure_reason = ''
 	): void {
 		global $wpdb;
 
@@ -64,6 +68,8 @@ final class ActivityRepository {
 		$wpdb->insert(
 			Schema::activityTable(),
 			[
+				'login_source' => $login_source,
+				'failure_reason' => $failure_reason,
 				'event_type'  => substr( $event_type, 0, 20 ),
 				'username'    => substr( $username, 0, 60 ),
 				'ip_address'  => substr( $ip_address, 0, 45 ),
@@ -72,7 +78,7 @@ final class ActivityRepository {
 				'user_agent'  => substr( $user_agent, 0, 255 ),
 				'occurred_at' => current_time( 'mysql', true ),
 			],
-			[ '%s', '%s', '%s', '%s', '%s', '%s', '%s' ]
+			[ '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' ]
 		);
 	}
 
@@ -87,23 +93,44 @@ final class ActivityRepository {
 	 * @param  int $page     1-based page number.
 	 * @return array<int, object> Array of row objects.
 	 */
-	public function getPaginated( int $per_page = 50, int $page = 1 ): array {
+	public function getPaginated( int $per_page = 50, int $page = 1, array $events = [], string $source = '' ): array {
 		global $wpdb;
 
 		$offset = ( max( 1, $page ) - 1 ) * $per_page;
 		$table  = Schema::activityTable();
 
+		$conditions = [];
+		$params = [];
+		if ( '' !== $source ) {
+			$conditions[] = 'login_source = %s';
+			$params[] = $source;
+		}
+		if ( $events ) {
+			$conditions[] = 'event_type IN (' . implode( ', ', array_fill( 0, count( $events ), '%s' ) ) . ')';
+			$params = array_merge( $params, $events );
+		}
+		$where = $conditions ? ' WHERE ' . implode( ' AND ', $conditions ) : '';
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$results = $wpdb->get_results(
 			$wpdb->prepare(
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				"SELECT * FROM {$table} ORDER BY occurred_at DESC LIMIT %d OFFSET %d",
-				$per_page,
-				$offset
+				"SELECT occurred_at, username, event_type, failure_reason, login_source, ip_address FROM {$table}{$where} ORDER BY occurred_at DESC, id DESC LIMIT %d OFFSET %d",
+				array_merge( $params, [ $per_page, $offset ] )
 			)
 		);
 
 		return is_array( $results ) ? $results : [];
+	}
+
+	/** Return event totals for the selected source, including every page. */
+	public function getEventCounts( string $source ): array {
+		global $wpdb;
+
+		$table = Schema::activityTable();
+		$where = '' === $source ? '' : $wpdb->prepare( ' WHERE login_source = %s', $source );
+		$rows = $wpdb->get_results( "SELECT event_type, COUNT(*) AS total FROM {$table}{$where} GROUP BY event_type" );
+		return array_map( 'intval', wp_list_pluck( $rows, 'total', 'event_type' ) );
 	}
 
 	/**

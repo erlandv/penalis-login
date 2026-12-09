@@ -37,7 +37,8 @@ The plugin is organized into three tabs:
 
 * Records every login attempt (success, failure, blocked by rate limit, blocked by IP rule)
 * Stores IP address, username, HTTP method, referrer, user agent, and timestamp
-* Viewable in the Activity Log tab with pagination and one-click log clearing
+* New failed login records show a brief reason for staff-only access denials or invalid credentials.
+* Filter the Activity Log by result and login source, with source-specific counts, pagination, and a separate action to clear the entire history.
 * Configurable log retention — automatically prune records older than N days via daily cron (0 = keep forever)
 
 == Installation ==

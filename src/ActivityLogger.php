@@ -24,7 +24,8 @@ final class ActivityLogger {
 
 	public function __construct(
 		private readonly ActivityRepository $repository,
-		private readonly ClientIpResolver $ipResolver
+		private readonly ClientIpResolver $ipResolver,
+		private readonly Helpers $helpers
 	) {}
 
 	// -------------------------------------------------------------------------
@@ -62,18 +63,27 @@ final class ActivityLogger {
 			$this->ipResolver->resolveForLogging(),
 			$this->getUserAgent(),
 			$this->getHttpMethod(),
-			$this->getReferrer()
+			$this->getReferrer(),
+			$this->getLoginSource()
 		);
 	}
 
 	public function onLoginFailed( string $username, \WP_Error $error ): void {
+		$reason = match ( $error->get_error_code() ) {
+			'penalis_staff_only_login' => 'staff_access_required',
+			'incorrect_password', 'invalid_username', 'invalid_email' => 'invalid_credentials',
+			default => '',
+		};
+
 		$this->repository->insert(
 			ActivityRepository::EVENT_LOGIN_FAILED,
 			$username,
 			$this->ipResolver->resolveForSecurity(),
 			$this->getUserAgent(),
 			$this->getHttpMethod(),
-			$this->getReferrer()
+			$this->getReferrer(),
+			$this->getLoginSource(),
+			$reason
 		);
 	}
 
@@ -95,7 +105,8 @@ final class ActivityLogger {
 			$ip_address,
 			$this->getUserAgent(),
 			$this->getHttpMethod(),
-			$this->getReferrer()
+			$this->getReferrer(),
+			$this->getLoginSource()
 		);
 	}
 
@@ -106,13 +117,28 @@ final class ActivityLogger {
 			$ip_address,
 			$this->getUserAgent(),
 			$this->getHttpMethod(),
-			$this->getReferrer()
+			$this->getReferrer(),
+			$this->getLoginSource()
 		);
 	}
 
 	// -------------------------------------------------------------------------
 	// Private helpers
 	// -------------------------------------------------------------------------
+
+	private function getLoginSource(): string {
+		if ( apply_filters( 'penalis_dashboard_login_in_progress', false ) ) {
+			return 'dashboard';
+		}
+
+		// IP and rate-limit rules can run before WordPress fires login_init.
+		if ( did_action( 'login_init' ) || $this->helpers->isWpLoginRequest()
+			|| ( $this->helpers->isPluginEnabled() && $this->helpers->isCustomLoginSlugRequest() ) ) {
+			return 'wordpress';
+		}
+
+		return 'unknown';
+	}
 
 	private function getUserAgent(): string {
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput

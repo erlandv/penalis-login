@@ -86,6 +86,8 @@ final class Schema {
 CREATE TABLE {$activity} (
   id           BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
   event_type   VARCHAR(20)  NOT NULL DEFAULT 'login_failed',
+  failure_reason VARCHAR(32) NOT NULL DEFAULT '',
+  login_source VARCHAR(20)  NOT NULL DEFAULT 'unknown',
   username     VARCHAR(60)  NOT NULL DEFAULT '',
   ip_address   VARCHAR(45)  NOT NULL DEFAULT '',
   http_method  VARCHAR(10)  NOT NULL DEFAULT '',

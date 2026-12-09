@@ -73,79 +73,104 @@ final class ActivityTab {
 	/**
 	 * Renders the activity log table and pagination only.
 	 *
-	 * Does not contain any <form> elements — safe to call inside or outside
-	 * a settings form.
+	 * Includes a standalone GET form and must render outside the settings form.
 	 *
 	 * @return void
 	 */
 	public function render(): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$current_page = isset( $_GET['paged'] ) ? max( 1, (int) $_GET['paged'] ) : 1;
+		$groups = [
+			'all'     => [],
+			'failed'  => [ ActivityRepository::EVENT_LOGIN_FAILED ],
+			'success' => [ ActivityRepository::EVENT_LOGIN_SUCCESS ],
+			'blocked' => [ ActivityRepository::EVENT_LOGIN_BLOCKED, ActivityRepository::EVENT_IP_BLOCKED ],
+		];
+		$labels = [
+			'all' => __( 'All', 'penalis-login' ), 'failed' => __( 'Failed', 'penalis-login' ),
+			'success' => __( 'Successful', 'penalis-login' ), 'blocked' => __( 'Blocked', 'penalis-login' ),
+		];
+		$failure_reasons = [
+			'staff_access_required' => __( 'Staff access required', 'penalis-login' ),
+			'invalid_credentials'   => __( 'Invalid credentials', 'penalis-login' ),
+		];
+		$sources = [
+			'' => __( 'All sources', 'penalis-login' ),
+			'dashboard' => __( 'Penalis Dashboard', 'penalis-login' ),
+			'wordpress' => __( 'WordPress Login', 'penalis-login' ),
+			'unknown' => __( 'Unknown', 'penalis-login' ),
+		];
+		$result = sanitize_key( wp_unslash( $_GET['result'] ?? '' ) );
+		$source = sanitize_key( wp_unslash( $_GET['source'] ?? '' ) );
+		$result = isset( $groups[ $result ] ) ? $result : 'all';
+		$source = isset( $sources[ $source ] ) ? $source : '';
+		$counts = $this->repository->getEventCounts( $source );
+		$totals = [];
+		foreach ( $groups as $key => $events ) {
+			$totals[ $key ] = $events ? array_sum( array_intersect_key( $counts, array_flip( $events ) ) ) : array_sum( $counts );
+		}
 
-		$total       = $this->repository->getTotal();
-		$records     = $this->repository->getPaginated( self::PER_PAGE, $current_page );
+		$total = $totals[ $result ];
 		$total_pages = (int) ceil( $total / self::PER_PAGE );
+		$current_page = max( 1, min( (int) ( $_GET['paged'] ?? 1 ), $total_pages ) );
+		$records = $this->repository->getPaginated( self::PER_PAGE, $current_page, $groups[ $result ], $source );
+		$base_url = add_query_arg(
+			[ 'page' => 'penalis-login-settings', 'tab' => 'activity', 'source' => $source ],
+			admin_url( 'options-general.php' )
+		);
 		?>
+		<div class="penalis-activity-filters">
+			<nav aria-label="<?php esc_attr_e( 'Filter by login result', 'penalis-login' ); ?>">
+				<ul class="subsubsub">
+					<?php foreach ( $labels as $key => $label ) : ?>
+						<li><a href="<?php echo esc_url( add_query_arg( 'result', $key, $base_url ) ); ?>"
+							<?php if ( $result === $key ) : ?>class="current" aria-current="page"<?php endif; ?>>
+							<?php echo esc_html( $label ); ?> <span class="count">(<?php echo esc_html( number_format_i18n( $totals[ $key ] ) ); ?>)</span></a></li>
+					<?php endforeach; ?>
+				</ul>
+			</nav>
+			<form method="get" action="<?php echo esc_url( admin_url( 'options-general.php' ) ); ?>">
+				<input type="hidden" name="page" value="penalis-login-settings" />
+				<input type="hidden" name="tab" value="activity" />
+				<input type="hidden" name="result" value="<?php echo esc_attr( $result ); ?>" />
+				<label for="penalis-login-source"><?php esc_html_e( 'Login source', 'penalis-login' ); ?></label>
+				<select id="penalis-login-source" name="source">
+					<?php foreach ( $sources as $key => $label ) : ?>
+						<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $source, $key ); ?>><?php echo esc_html( $label ); ?></option>
+					<?php endforeach; ?>
+				</select>
+				<button type="submit" class="button"><?php esc_html_e( 'Filter', 'penalis-login' ); ?></button>
+			</form>
+		</div>
 		<?php if ( empty( $records ) ) : ?>
-			<div class="penalis-activity-empty">
-				<p><?php esc_html_e( 'No login activity recorded yet. Activity will appear here once users start logging in.', 'penalis-login' ); ?></p>
-			</div>
+			<p class="penalis-activity-empty"><?php esc_html_e( 'No activity records match this view.', 'penalis-login' ); ?></p>
 		<?php else : ?>
 			<table class="widefat striped penalis-activity-table">
-				<thead>
-					<tr>
-						<th><?php esc_html_e( 'Date / Time', 'penalis-login' ); ?></th>
-						<th><?php esc_html_e( 'Event', 'penalis-login' ); ?></th>
-						<th><?php esc_html_e( 'Username', 'penalis-login' ); ?></th>
-						<th><?php esc_html_e( 'IP Address', 'penalis-login' ); ?></th>
-						<th><?php esc_html_e( 'Method', 'penalis-login' ); ?></th>
-						<th><?php esc_html_e( 'Referrer', 'penalis-login' ); ?></th>
-						<th><?php esc_html_e( 'User Agent', 'penalis-login' ); ?></th>
-					</tr>
-				</thead>
+				<thead><tr>
+					<th scope="col"><?php esc_html_e( 'Date / Time', 'penalis-login' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Account', 'penalis-login' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Result', 'penalis-login' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Reason', 'penalis-login' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Login source', 'penalis-login' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'IP Address', 'penalis-login' ); ?></th>
+				</tr></thead>
 				<tbody>
-					<?php foreach ( $records as $record ) : ?>
-						<tr class="penalis-activity-row penalis-event-<?php echo esc_attr( $record->event_type ); ?>">
-							<td class="penalis-activity-date">
-								<?php echo esc_html( $this->formatDate( $record->occurred_at ) ); ?>
-							</td>
-							<td>
-								<span class="penalis-event-badge penalis-event-badge-<?php echo esc_attr( $record->event_type ); ?>">
-									<?php echo esc_html( $this->getEventLabel( $record->event_type ) ); ?>
-								</span>
-							</td>
-							<td>
-								<?php echo '' !== $record->username ? esc_html( $record->username ) : '<span class="penalis-muted">—</span>'; ?>
-							</td>
-							<td><code><?php echo esc_html( $record->ip_address ); ?></code></td>
-							<td class="penalis-activity-method">
-								<?php if ( '' !== ( $record->http_method ?? '' ) ) : ?>
-									<code><?php echo esc_html( $record->http_method ); ?></code>
-								<?php else : ?>
-									<span class="penalis-muted">—</span>
-								<?php endif; ?>
-							</td>
-							<td class="penalis-activity-referrer">
-								<?php
-								$referrer = $record->referrer ?? '';
-								if ( '' === $referrer ) {
-									echo '<span class="penalis-muted">' . esc_html__( 'Direct', 'penalis-login' ) . '</span>';
-								} else {
-									printf(
-										'<span title="%s">%s</span>',
-										esc_attr( $referrer ),
-										esc_html( $this->truncateReferrer( $referrer ) )
-									);
-								}
-								?>
-							</td>
-							<td class="penalis-activity-ua">
-								<span title="<?php echo esc_attr( $record->user_agent ); ?>">
-									<?php echo esc_html( $this->truncateUa( $record->user_agent ) ); ?>
-								</span>
-							</td>
-						</tr>
-					<?php endforeach; ?>
+				<?php foreach ( $records as $record ) : ?>
+					<tr>
+						<td class="penalis-activity-date"><?php echo esc_html( $this->formatDate( $record->occurred_at ) ); ?></td>
+						<td><?php echo '' !== $record->username ? esc_html( $record->username ) : '—'; ?></td>
+						<td>
+							<span class="penalis-event-badge penalis-event-badge-<?php echo esc_attr( $record->event_type ); ?>"><?php echo esc_html( $this->getEventLabel( $record->event_type ) ); ?></span>
+						</td>
+						<td>
+							<?php if ( isset( $failure_reasons[ $record->failure_reason ] ) ) : ?>
+								<?php echo esc_html( $failure_reasons[ $record->failure_reason ] ); ?>
+							<?php else : ?>
+								<span class="penalis-muted">—</span>
+							<?php endif; ?>
+						</td>
+						<td><?php echo esc_html( $sources[ $record->login_source ] ?? $sources['unknown'] ); ?></td>
+						<td><code><?php echo esc_html( $record->ip_address ); ?></code></td>
+					</tr>
+				<?php endforeach; ?>
 				</tbody>
 			</table>
 
@@ -163,13 +188,7 @@ final class ActivityTab {
 						</span>
 						<span class="pagination-links">
 							<?php
-							$base_url = add_query_arg(
-								[
-									'page' => 'penalis-login-settings',
-									'tab'  => 'activity',
-								],
-								admin_url( 'options-general.php' )
-							);
+							$base_url = add_query_arg( 'result', $result, $base_url );
 
 							echo wp_kses_post(
 								paginate_links(
@@ -220,7 +239,7 @@ final class ActivityTab {
 				class="button button-secondary penalis-btn-danger"
 				onclick="return confirm('<?php echo esc_js( __( 'Clear all activity log records? This cannot be undone.', 'penalis-login' ) ); ?>')"
 			>
-				<?php esc_html_e( 'Clear Log', 'penalis-login' ); ?>
+				<?php esc_html_e( 'Clear All Activity Records', 'penalis-login' ); ?>
 			</button>
 		</form>
 		<?php
@@ -315,25 +334,4 @@ final class ActivityTab {
 		};
 	}
 
-	/**
-	 * Truncates a User-Agent string for display.
-	 *
-	 * @param  string $ua Full User-Agent string.
-	 * @return string
-	 */
-	private function truncateUa( string $ua ): string {
-		if ( mb_strlen( $ua ) <= 60 ) {
-			return $ua;
-		}
-
-		return mb_substr( $ua, 0, 57 ) . '…';
-	}
-
-	private function truncateReferrer( string $referrer ): string {
-		if ( mb_strlen( $referrer ) <= 60 ) {
-			return $referrer;
-		}
-
-		return mb_substr( $referrer, 0, 57 ) . '…';
-	}
 }

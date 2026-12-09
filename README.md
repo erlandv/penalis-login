@@ -23,7 +23,7 @@ This plugin was originally developed for internal use at [Penalis](https://penal
 
 ### Activity Log (always active)
 - Records every login attempt (success, failure, blocked by rate limit, blocked by IP rule) with IP address, username, HTTP method, referrer, user agent, and timestamp
-- Viewable in the **Activity Log** tab; supports pagination and one-click log clearing
+- Viewable in the **Activity Log** tab; supports result and login source filters, pagination, and clearing the entire log
 - **WP Dashboard Security Summary Widget** (Administrators only on `/wp-admin/index.php`) displaying 7-day success/failed/blocked counts, blocklist size, and the latest failed/blocked attempts
 - Configurable log retention — automatically prune records older than N days via daily cron (0 = keep forever, default: 30 days)
 
@@ -138,9 +138,9 @@ When enabled, `CF-Connecting-IP`, `X-Real-IP`, and `X-Forwarded-For` headers are
 
 ### Activity Log Tab
 
-Read-only view of all recorded login events. Columns: Date/Time, Event, Username, IP Address, Method, Referrer, User Agent. Supports pagination (50 records per page) and a "Clear Log" button.
+Filter the latest events by result (All, Failed, Successful, Blocked) and login source. Result counts reflect the selected source across all pages. The table shows Date / Time, Account, Result, Reason, Login source, and IP Address, with 50 records per page. Clear All Activity Records clears the entire history, including records outside the active filters.
 
-![Activity Log Tab](.github/screenshots/penalis-login-activity-log.png)
+Penalis Dashboard identifies authentication from the dashboard form. WordPress Login identifies the native WordPress login entry point, including the configured login slug. Other entry points and records created before source tracking show Unknown. The source identifies the form used, regardless of role or redirect destination. For failed attempts, Account shows the submitted login identifier. The Reason column shows Staff access required or Invalid credentials for recognized failures. A dash indicates that the record has no recorded reason.
 
 Event types:
 - **Login Success** — successful authentication

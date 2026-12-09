@@ -99,7 +99,7 @@ final class Plugin {
 
 		// Activity logger — failed-login records use security IPs because the
 		// rate limiter and notifier count those rows for enforcement.
-		$this->activityLogger = new ActivityLogger( $this->activityRepo, $this->ipResolver );
+		$this->activityLogger = new ActivityLogger( $this->activityRepo, $this->ipResolver, $this->helpers );
 		$this->activityLogger->register();
 
 		// Activity pruner — registers the cron hook callback.
@@ -218,7 +218,7 @@ final class Plugin {
 	private const DB_VERSION_OPTION = 'penalis_login_db_version';
 
 	/** Current schema version — bump this when table structure changes. */
-	private const DB_VERSION = '1.1';
+	private const DB_VERSION = '1.3';
 
 	/**
 	 * Creates the custom tables if they are missing or the schema version
