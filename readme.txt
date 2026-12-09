@@ -2,9 +2,9 @@
 Contributors: penalis
 Tags: login, security, custom login url, hide login, brute force
 Requires at least: 6.4
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 2.5.1
+Stable tag: 2.6.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -69,6 +69,10 @@ Not by default. The plugin only reads `REMOTE_ADDR` (which cannot be spoofed) un
 Yes. Two custom tables are created on activation: one for the login activity log and one for IP rules. They are removed when the plugin is deleted if the "Delete Plugin Data" setting is enabled.
 
 == Changelog ==
+
+= 2.6.0 =
+* Feature: Add the **Penalis Login — Keamanan 7 Hari** WP Dashboard widget (`PenalisLogin\Admin\DashboardWidget`) on `/wp-admin/index.php` for Administrators, displaying 7-day login summary KPIs (**Sukses**, **Gagal**, **Diblokir** + IP blocklist count), the latest 4 failed/blocked attempts, and quick links to **Log Aktivitas**, **Proteksi & IP**, and **Pengaturan**.
+* Feature: Add `ActivityRepository::getSummarySince()` and `ActivityRepository::getRecentAlerts()` read helpers for lightweight dashboard aggregation.
 
 = 2.5.1 =
 * Fix: Update visibility and styling for footer links and language switcher on Penalis login screen branding
