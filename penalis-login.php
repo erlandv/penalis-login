@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       Penalis Login
- * Plugin URI:        https://github.com/erlandv/penalis-login
+ * Plugin URI:        https://github.com/penalis/penalis-login
  * Description:       Hides the default WordPress login URL and adds optional security features to protect against brute force attacks.
  * Version:           2.7.0
  * Requires at least: 6.4
