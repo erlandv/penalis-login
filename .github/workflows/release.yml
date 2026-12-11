@@ -28,7 +28,7 @@ jobs:
       # 1. Checkout the tagged commit
       # -----------------------------------------------------------------------
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # -----------------------------------------------------------------------
       # 2. Set up PHP matching the plugin's minimum requirement (8.1+)
@@ -117,7 +117,7 @@ jobs:
       # 7. Create a GitHub Release and attach the ZIP as a release asset
       # -----------------------------------------------------------------------
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           generate_release_notes: true
           name: "v${{ steps.version.outputs.VERSION }}"
@@ -139,7 +139,7 @@ jobs:
       # 8. Hand the exact validated ZIP off to the production deploy job
       # -----------------------------------------------------------------------
       - name: Upload release ZIP artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: penalis-login-release-zip
           path: ${{ steps.zip.outputs.ZIP_NAME }}
@@ -165,7 +165,7 @@ jobs:
 
     steps:
       - name: Download release ZIP artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: penalis-login-release-zip
           path: .
