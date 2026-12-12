@@ -10,6 +10,7 @@ This plugin was originally developed for internal use at [Penalis](https://penal
 - Replaces `/wp-login.php` with a custom login slug (default: `/login/`)
 - Blocks direct access to `/wp-login.php` with configurable behavior (404, 403, or redirect)
 - Configurable guest access behavior for `/wp-admin/` — redirect to login, redirect to homepage, 404, or 403
+- The WordPress login page and `/wp-admin/` require the `administrator`, `editor`, or `author` role. Signed-in users outside these roles are redirected to `/dashboard/`.
 - Filters all WordPress-generated login/logout/lost-password/register URLs
 - Anti-lockout: logged-in administrators can always access `/wp-login.php` and `/wp-admin/` directly
 - Compatible with WooCommerce, REST API, XML-RPC, admin-ajax, and application passwords
@@ -140,7 +141,7 @@ When enabled, `CF-Connecting-IP`, `X-Real-IP`, and `X-Forwarded-For` headers are
 
 Filter the latest events by result (All, Failed, Successful, Blocked) and login source. Result counts reflect the selected source across all pages. The table shows Date / Time, Account, Result, Reason, Login source, and IP Address, with 50 records per page. Clear All Activity Records clears the entire history, including records outside the active filters.
 
-Penalis Dashboard identifies authentication from the dashboard form. WordPress Login identifies the native WordPress login entry point, including the configured login slug. Other entry points and records created before source tracking show Unknown. The source identifies the form used, regardless of role or redirect destination. For failed attempts, Account shows the submitted login identifier. The Reason column shows Staff access required or Invalid credentials for recognized failures. A dash indicates that the record has no recorded reason.
+Penalis Dashboard identifies authentication from the dashboard form. WordPress Login identifies the native WordPress login entry point, including the configured login slug. Other entry points and records created before source tracking show Unknown. The source identifies the form used, regardless of role or redirect destination. For failed attempts, Account shows the submitted login identifier. The Reason column shows WordPress admin access required or Invalid credentials for recognized failures. A dash indicates that the record has no recorded reason.
 
 Event types:
 - **Login Success** — successful authentication

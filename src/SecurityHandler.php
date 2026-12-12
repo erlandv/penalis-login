@@ -65,8 +65,8 @@ final class SecurityHandler {
 		add_action( 'wp_loaded', [ $this, 'blockWpLogin' ], 999 );
 		add_action( 'wp_loaded', [ $this, 'blockWpAdminForGuests' ], 999 );
 		add_action( 'template_redirect', [ $this, 'blockCoreLoginShortcut' ], 0 );
-		add_filter( 'authenticate', [ $this, 'restrictWpLoginToStaff' ], 99, 3 );
-		add_filter( 'login_redirect', [ $this, 'redirectNonStaffToDashboard' ], 10, 3 );
+		add_filter( 'authenticate', [ $this, 'restrictWpAdminLogin' ], 99, 3 );
+		add_filter( 'login_redirect', [ $this, 'redirectUsersWithoutWpAdminAccess' ], 10, 3 );
 	}
 
 	// -------------------------------------------------------------------------
@@ -145,10 +145,9 @@ final class SecurityHandler {
 			return;
 		}
 
-		// Already logged in: allow staff (administrators and editors) through,
-		// but redirect non-staff (writers, contributors, subscribers) to /dashboard/.
+		// Redirect sessions without wp-admin access to the dashboard.
 		if ( is_user_logged_in() ) {
-			if ( ! $this->helpers->isLoggedInStaff() ) {
+			if ( ! Helpers::canAccessWpAdmin( wp_get_current_user() ) ) {
 				wp_safe_redirect( home_url( '/dashboard/' ) );
 				exit;
 			}
@@ -453,17 +452,14 @@ final class SecurityHandler {
 	}
 
 	/**
-	 * Blocks non-staff users from authenticating via wp-login.php or the custom login slug.
-	 *
-	 * Writers, contributors, and subscribers have their own self-service dashboard
-	 * at /dashboard/ and must not log in through the WordPress admin login screen.
+	 * Restricts native WordPress authentication to roles with wp-admin access.
 	 *
 	 * @param  \WP_User|\WP_Error|null $user     Current authentication result.
 	 * @param  string                  $username Submitted username.
 	 * @param  string                  $password Submitted password.
 	 * @return \WP_User|\WP_Error|null
 	 */
-	public function restrictWpLoginToStaff(
+	public function restrictWpAdminLogin(
 		\WP_User|\WP_Error|null $user,
 		string $username,
 		string $password
@@ -477,27 +473,26 @@ final class SecurityHandler {
 			return $user;
 		}
 
-		// Staff (administrators and editors) are allowed.
-		if ( $user->has_cap( 'edit_others_posts' ) ) {
+		if ( Helpers::canAccessWpAdmin( $user ) ) {
 			return $user;
 		}
 
 		return new \WP_Error(
 			'penalis_staff_only_login',
-			__( 'Halaman login ini khusus untuk tim pengelola. Silakan login melalui dashboard.', 'penalis-login' )
+			__( 'Your account cannot use this login page. Please sign in through the dashboard.', 'penalis-login' )
 		);
 	}
 
 	/**
-	 * Redirects non-staff users to /dashboard/ after login if they somehow reach login redirect.
+	 * Redirects users without wp-admin access to /dashboard/ after login.
 	 *
 	 * @param  string                  $redirect_to           Redirect URL.
 	 * @param  string                  $requested_redirect_to Requested URL.
 	 * @param  \WP_User|\WP_Error|null $user                  User object.
 	 * @return string
 	 */
-	public function redirectNonStaffToDashboard( string $redirect_to, string $requested_redirect_to, mixed $user ): string {
-		if ( $user instanceof \WP_User && ! $user->has_cap( 'edit_others_posts' ) ) {
+	public function redirectUsersWithoutWpAdminAccess( string $redirect_to, string $requested_redirect_to, mixed $user ): string {
+		if ( $user instanceof \WP_User && ! Helpers::canAccessWpAdmin( $user ) ) {
 			return home_url( '/dashboard/' );
 		}
 

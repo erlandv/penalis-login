@@ -132,9 +132,8 @@ final class RewriteHandler {
 			return;
 		}
 
-		// Non-staff logged in users (writers, contributors, subscribers)
-		// visiting the custom login slug should go directly to the dashboard.
-		if ( is_user_logged_in() && ! $this->helpers->isLoggedInStaff() ) {
+		// Send sessions without wp-admin access to the dashboard.
+		if ( is_user_logged_in() && ! Helpers::canAccessWpAdmin( wp_get_current_user() ) ) {
 			wp_safe_redirect( home_url( '/dashboard/' ) );
 			exit;
 		}

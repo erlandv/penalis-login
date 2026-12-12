@@ -89,7 +89,7 @@ final class ActivityTab {
 			'success' => __( 'Successful', 'penalis-login' ), 'blocked' => __( 'Blocked', 'penalis-login' ),
 		];
 		$failure_reasons = [
-			'staff_access_required' => __( 'Staff access required', 'penalis-login' ),
+			'staff_access_required' => __( 'WordPress admin access required', 'penalis-login' ),
 			'invalid_credentials'   => __( 'Invalid credentials', 'penalis-login' ),
 		];
 		$sources = [

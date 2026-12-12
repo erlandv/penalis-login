@@ -496,12 +496,12 @@ final class Helpers {
 	}
 
 	/**
-	 * Returns whether the current visitor is a logged-in staff member
-	 * (administrator or editor) permitted to access wp-admin.
+	 * Checks whether the user has a role permitted to access wp-admin.
 	 *
+	 * @param  \WP_User $user User to check.
 	 * @return bool
 	 */
-	public function isLoggedInStaff(): bool {
-		return is_user_logged_in() && current_user_can( 'edit_others_posts' );
+	public static function canAccessWpAdmin( \WP_User $user ): bool {
+		return [] !== array_intersect( [ 'administrator', 'editor', 'author' ], $user->roles );
 	}
 }

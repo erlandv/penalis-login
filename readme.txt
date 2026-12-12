@@ -4,7 +4,7 @@ Tags: login, security, custom login url, hide login, brute force
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 2.7.0
+Stable tag: 2.8.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,6 +21,7 @@ The plugin is organized into three tabs:
 * Custom login slug (default: `/login/`)
 * Blocks direct access to `/wp-login.php` (404, 403, or redirect to homepage)
 * Configurable guest access behavior for `/wp-admin/` (redirect to login, redirect to homepage, 404, or 403)
+* WordPress login and `/wp-admin/` access for the `administrator`, `editor`, and `author` roles
 * Filters all WordPress-generated login/logout/lost-password/register URLs
 * Anti-lockout: logged-in administrators can always access `/wp-login.php` and `/wp-admin/` directly
 * Compatible with WooCommerce, REST API, XML-RPC, admin-ajax, admin-post, and application passwords
@@ -37,7 +38,7 @@ The plugin is organized into three tabs:
 
 * Records every login attempt (success, failure, blocked by rate limit, blocked by IP rule)
 * Stores IP address, username, HTTP method, referrer, user agent, and timestamp
-* New failed login records show a brief reason for staff-only access denials or invalid credentials.
+* Failed login records show a brief reason for WordPress admin access denials or invalid credentials.
 * Filter the Activity Log by result and login source, with source-specific counts, pagination, and a separate action to clear the entire history.
 * Configurable log retention — automatically prune records older than N days via daily cron (0 = keep forever)
 
@@ -70,6 +71,10 @@ Not by default. The plugin only reads `REMOTE_ADDR` (which cannot be spoofed) un
 Yes. Two custom tables are created on activation: one for the login activity log and one for IP rules. They are removed when the plugin is deleted if the "Delete Plugin Data" setting is enabled.
 
 == Changelog ==
+
+= 2.8.0 =
+* Allow WordPress authors to sign in through the custom login page and use wp-admin alongside administrators and editors. Update the activity log wording for denied access.
+* Point GitHub links to the Penalis organization.
 
 = 2.7.0 =
 * Filter Activity Records by result and login source with matching counts and pagination. Show staff-only access denials and invalid credentials in a dedicated Reason column.
